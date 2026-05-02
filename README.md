@@ -2,7 +2,7 @@
 
 # ⚡ TensorCrew
 
-## Self-Healing Urban Digital Twin
+**Self-Healing Urban Digital Twin**
 
 [![CI Tests](https://github.com/Nara-BIT/tensor_crew/actions/workflows/test.yml/badge.svg)](https://github.com/Nara-BIT/tensor_crew/actions/workflows/test.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
@@ -10,68 +10,102 @@
 [![Next.js](https://img.shields.io/badge/Next.js-14+-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Event-driven ML platform predicting cascading infrastructure failures, rerouting traffic in real-time, and automating repair workflows through a city knowledge graph.
+An event-driven ML platform that predicts cascading infrastructure failures, reroutes traffic in real-time, and automates repair workflows using a powerful city knowledge graph.
 
 </div>
 
 ---
 
+## 📑 Table of Contents
+
+- [About the Project](#-about-the-project)
+- [Architecture](#-architecture)
+- [Getting Started](#-getting-started)
+- [Usage \& Demo](#-usage--demo)
+- [Development](#-development)
+  - [Project Structure](#-project-structure)
+  - [Environment Variables](#-environment-variables)
+  - [Testing](#-testing)
+- [License](#-license)
+
+---
+
+## 🌟 About the Project
+
+**TensorCrew** is a cutting-edge Urban Digital Twin designed to enhance city resilience. By utilizing a continuous stream of IoT sensor data, weather feeds, and a Neo4j city graph, the platform models urban infrastructure to instantly detect anomalies, predict failure cascades, and orchestrate automated, intelligent responses.
+
+---
+
 ## 🏗 Architecture
 
-**Frontend** → **FastAPI** → **PostgreSQL + Neo4j + Redis + Kafka** → **ML Engine**
+The platform is designed around an event-driven architecture to ensure real-time responsiveness.
 
-- **API**: FastAPI with async SQLAlchemy, JWT auth, NDJSON streaming
-- **Data**: PostgreSQL (relational), Neo4j (graph), Redis (cache), Kafka (events)
-- **ML**: NetworkX BFS cascade propagation + PyTorch LSTM forecasting + scikit-learn severity classification
-- **UI**: Next.js dashboard + Mapbox GL + citizen reporting PWA
-
----
-
-## � Prerequisites
-
-| Tool | Version |
-|---|---|
-| Docker & Docker Compose | 24+ |
-| Node.js | 18+ |
-| Python | 3.11+ |
+- **Frontend:** Next.js authority dashboard + MapLibre/Mapbox GL + Citizen reporting PWA
+- **API Engine:** FastAPI with async SQLAlchemy, JWT auth, and NDJSON streaming
+- **Data Layer:** PostgreSQL (Relational), Neo4j (Graph), Redis (Cache), Kafka (Event Streaming)
+- **ML Engine:** NetworkX BFS cascade propagation + PyTorch LSTM forecasting + Scikit-Learn severity classification
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Getting Started
 
-```powershell
-# 1. Clone
-git clone https://github.com/Nara-BIT/tensor_crew.git
-cd tensor_crew
+Follow these steps to launch the entire stack locally with a single command.
 
-# 2. Install
-.\setup.ps1
+### Prerequisites
 
-# 3. Start (Windows)
-.\start.ps1
-```
+Ensure you have the following installed:
+- **Docker & Docker Compose** (v24+)
+- **Node.js** (v18+)
+- **Python** (v3.11+)
 
-**Then open:**
-- 🎛️ [API Docs](http://localhost:8000/docs)
-- 🗺️ [Dashboard](http://localhost:3000)
-- 📊 [Neo4j Browser](http://localhost:7474)
+### Quick Start (Windows)
+
+1. **Clone the repository**
+   ```powershell
+   git clone https://github.com/Nara-BIT/tensor_crew.git
+   cd tensor_crew
+   ```
+
+2. **Run the installation script**
+   ```powershell
+   .\setup.ps1
+   ```
+
+3. **Start the local environment**
+   ```powershell
+   .\start.ps1
+   ```
+
+### Quick Access Links
+
+Once the setup is complete, all services will be available locally:
+- 🗺️ **Dashboard:** [http://localhost:3000](http://localhost:3000)
+- 🎛️ **API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- 📊 **Neo4j Browser:** [http://localhost:7474](http://localhost:7474)
 
 ---
 
-## 💡 Demo: Cascade Simulation
+## 💡 Usage & Demo
 
-1. Go to **Dashboard → Simulate**
-2. Select event type (e.g., Heavy Rainfall)
-3. Pick affected zone and intensity
-4. Click **Launch Simulation**
-5. Watch cascade propagate across zones in real-time
-6. Switch to **Map** tab to see alternate routes
+### Cascade Simulation
+
+Experience the core functionality of the TensorCrew engine by simulating a major urban event:
+
+1. Open the **Dashboard** and navigate to **Simulate**.
+2. Select an **Event Type** (e.g., *Heavy Rainfall*).
+3. Choose the **Affected Zone** and adjust the **Intensity**.
+4. Click **Launch Simulation**.
+5. Observe the cascade propagating across zones in real-time.
+6. Switch to the **Map** tab to view the system's dynamic traffic rerouting.
 
 ---
 
-## 📂 Project Structure
+## 💻 Development
 
-```
+<details>
+<summary><b>📂 View Project Structure</b></summary>
+
+```text
 apps/
 ├── dashboard/         # Next.js authority dashboard (map, incidents, simulate)
 └── citizen-app/       # PWA for incident reporting
@@ -88,27 +122,17 @@ data/
 infra/
 └── docker-compose.yml # Full local stack (8 services)
 
-tests/                 # Unit & integration tests (16 total)
+tests/                 # Unit & integration tests
 ```
 
----
+</details>
 
-## 🧪 Testing
+<br>
 
-```bash
-# All tests (16 total)
-PYTHONPATH=. python -m pytest tests/ -v
+<details>
+<summary><b>🔐 Environment Variables</b></summary>
 
-# Cascade model tests
-PYTHONPATH=. python -m pytest tests/ml/ -v
-
-# API integration tests
-PYTHONPATH=. python -m pytest tests/api/ -v
-```
-
----
-
-## 🔐 Environment Variables
+The `.env` file requires the following configurations:
 
 | Variable | Purpose |
 |---|---|
@@ -121,9 +145,30 @@ PYTHONPATH=. python -m pytest tests/api/ -v
 | `MAPBOX_TOKEN` | Mapbox GL JS access token (optional) |
 | `OPENWEATHER_API_KEY` | Weather API key (optional) |
 
----
+</details>
 
-## 🔄 Common Commands
+<br>
+
+<details>
+<summary><b>🧪 Testing Commands</b></summary>
+
+```bash
+# Run all tests (16 total)
+PYTHONPATH=. python -m pytest tests/ -v
+
+# Run only cascade model tests
+PYTHONPATH=. python -m pytest tests/ml/ -v
+
+# Run only API integration tests
+PYTHONPATH=. python -m pytest tests/api/ -v
+```
+
+</details>
+
+<br>
+
+<details>
+<summary><b>🔄 Common Commands</b></summary>
 
 | Command | Purpose |
 |---|---|
@@ -131,11 +176,11 @@ PYTHONPATH=. python -m pytest tests/api/ -v
 | `alembic upgrade head` | Run database migrations |
 | `alembic downgrade -1` | Rollback last migration |
 
+</details>
+
 ---
 
 ## 📜 License
 
-MIT
-
-
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 ]]>
