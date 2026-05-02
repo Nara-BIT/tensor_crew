@@ -1,8 +1,8 @@
-<![CDATA[<div align="center">
+<div align="center">
 
 # ⚡ TensorCrew
 
-**Self-Healing Urban Digital Twin**
+### Self-Healing Urban Digital Twin
 
 [![CI Tests](https://github.com/Nara-BIT/tensor_crew/actions/workflows/test.yml/badge.svg)](https://github.com/Nara-BIT/tensor_crew/actions/workflows/test.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
@@ -16,141 +16,125 @@ An event-driven ML platform that predicts cascading infrastructure failures, rer
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [About the Project](#-about-the-project)
-- [Architecture](#-architecture)
-- [Getting Started](#-getting-started)
-- [Usage \& Demo](#-usage--demo)
-- [Development](#-development)
-  - [Project Structure](#-project-structure)
-  - [Environment Variables](#-environment-variables)
-  - [Testing](#-testing)
-- [License](#-license)
-
----
-
-## 🌟 About the Project
-
-**TensorCrew** is a cutting-edge Urban Digital Twin designed to enhance city resilience. By utilizing a continuous stream of IoT sensor data, weather feeds, and a Neo4j city graph, the platform models urban infrastructure to instantly detect anomalies, predict failure cascades, and orchestrate automated, intelligent responses.
+- [About](#about)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Environment Variables](#environment-variables)
+- [Testing](#testing)
+- [License](#license)
 
 ---
 
-## 🏗 Architecture
+## About
 
-The platform is designed around an event-driven architecture to ensure real-time responsiveness.
-
-- **Frontend:** Next.js authority dashboard + MapLibre/Mapbox GL + Citizen reporting PWA
-- **API Engine:** FastAPI with async SQLAlchemy, JWT auth, and NDJSON streaming
-- **Data Layer:** PostgreSQL (Relational), Neo4j (Graph), Redis (Cache), Kafka (Event Streaming)
-- **ML Engine:** NetworkX BFS cascade propagation + PyTorch LSTM forecasting + Scikit-Learn severity classification
+TensorCrew is an Urban Digital Twin platform built for city resilience. It ingests a continuous stream of IoT sensor data, weather feeds, and a Neo4j city graph to model urban infrastructure — detecting anomalies, predicting failure cascades, and orchestrating automated responses in real-time.
 
 ---
 
-## 🚀 Getting Started
+## Architecture
 
-Follow these steps to launch the entire stack locally with a single command.
+TensorCrew is built around an event-driven architecture for real-time responsiveness.
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js dashboard, MapLibre / Mapbox GL, Citizen PWA |
+| **API** | FastAPI, async SQLAlchemy, JWT auth, NDJSON streaming |
+| **Data** | PostgreSQL, Neo4j, Redis, Kafka |
+| **ML Engine** | NetworkX BFS cascade propagation, PyTorch LSTM forecasting, Scikit-Learn severity classification |
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-Ensure you have the following installed:
-- **Docker & Docker Compose** (v24+)
-- **Node.js** (v18+)
-- **Python** (v3.11+)
+- **Docker & Docker Compose** v24+
+- **Node.js** v18+
+- **Python** v3.11+
 
 ### Quick Start (Windows)
 
-1. **Clone the repository**
-   ```powershell
-   git clone https://github.com/Nara-BIT/tensor_crew.git
-   cd tensor_crew
-   ```
+```powershell
+# 1. Clone the repository
+git clone https://github.com/Nara-BIT/tensor_crew.git
+cd tensor_crew
 
-2. **Run the installation script**
-   ```powershell
-   .\setup.ps1
-   ```
+# 2. Run the installation script
+.\setup.ps1
 
-3. **Start the local environment**
-   ```powershell
-   .\start.ps1
-   ```
+# 3. Start the local environment
+.\start.ps1
+```
 
-### Quick Access Links
+### Local Service URLs
 
-Once the setup is complete, all services will be available locally:
-- 🗺️ **Dashboard:** [http://localhost:3000](http://localhost:3000)
-- 🎛️ **API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-- 📊 **Neo4j Browser:** [http://localhost:7474](http://localhost:7474)
+| Service | URL |
+|---|---|
+| 🗺️ Dashboard | http://localhost:3000 |
+| 🎛️ API Docs | http://localhost:8000/docs |
+| 📊 Neo4j Browser | http://localhost:7474 |
 
 ---
 
-## 💡 Usage & Demo
+## Usage
 
-### Cascade Simulation
+### Running a Cascade Simulation
 
-Experience the core functionality of the TensorCrew engine by simulating a major urban event:
-
-1. Open the **Dashboard** and navigate to **Simulate**.
-2. Select an **Event Type** (e.g., *Heavy Rainfall*).
-3. Choose the **Affected Zone** and adjust the **Intensity**.
-4. Click **Launch Simulation**.
-5. Observe the cascade propagating across zones in real-time.
-6. Switch to the **Map** tab to view the system's dynamic traffic rerouting.
+1. Open the **Dashboard** and go to **Simulate**
+2. Select an **Event Type** (e.g. *Heavy Rainfall*)
+3. Choose the **Affected Zone** and set the **Intensity**
+4. Click **Launch Simulation**
+5. Watch the cascade propagate across zones in real-time
+6. Switch to the **Map** tab to see dynamic traffic rerouting
 
 ---
 
-## 💻 Development
-
-<details>
-<summary><b>📂 View Project Structure</b></summary>
+## Project Structure
 
 ```text
 apps/
-├── dashboard/         # Next.js authority dashboard (map, incidents, simulate)
-└── citizen-app/       # PWA for incident reporting
+├── dashboard/          # Next.js authority dashboard (map, incidents, simulate)
+└── citizen-app/        # PWA for citizen incident reporting
 
 services/
-├── api/               # FastAPI backend (incidents, predict, reroute, repairs)
-├── ml/                # Cascade propagation, LSTM forecasting, severity classification
-└── ingest/            # IoT sensors & weather feeds → Kafka
+├── api/                # FastAPI backend (incidents, predict, reroute, repairs)
+├── ml/                 # Cascade propagation, LSTM forecasting, severity classification
+└── ingest/             # IoT sensors & weather feeds → Kafka
 
 data/
-├── seed/              # Neo4j city graph initialization
-└── models/            # Pre-trained LSTM weights
+├── seed/               # Neo4j city graph initialization
+└── models/             # Pre-trained LSTM weights
 
 infra/
-└── docker-compose.yml # Full local stack (8 services)
+└── docker-compose.yml  # Full local stack (8 services)
 
-tests/                 # Unit & integration tests
+tests/                  # Unit & integration tests
 ```
 
-</details>
+---
 
-<br>
+## Environment Variables
 
-<details>
-<summary><b>🔐 Environment Variables</b></summary>
-
-The `.env` file requires the following configurations:
+Create a `.env` file in the project root with the following variables:
 
 | Variable | Purpose |
 |---|---|
 | `JWT_SECRET` | JWT token signing |
-| `DATABASE_URL` | PostgreSQL connection |
-| `REDIS_URL` | Redis connection |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string |
 | `KAFKA_BROKER` | Kafka bootstrap server |
 | `NEO4J_URI` | Neo4j Bolt URI |
 | `NEO4J_PASSWORD` | Neo4j password |
-| `MAPBOX_TOKEN` | Mapbox GL JS access token (optional) |
-| `OPENWEATHER_API_KEY` | Weather API key (optional) |
+| `MAPBOX_TOKEN` | Mapbox GL JS access token *(optional)* |
+| `OPENWEATHER_API_KEY` | OpenWeather API key *(optional)* |
 
-</details>
+---
 
-<br>
-
-<details>
-<summary><b>🧪 Testing Commands</b></summary>
+## Testing
 
 ```bash
 # Run all tests (16 total)
@@ -163,12 +147,7 @@ PYTHONPATH=. python -m pytest tests/ml/ -v
 PYTHONPATH=. python -m pytest tests/api/ -v
 ```
 
-</details>
-
-<br>
-
-<details>
-<summary><b>🔄 Common Commands</b></summary>
+### Common Commands
 
 | Command | Purpose |
 |---|---|
@@ -176,11 +155,8 @@ PYTHONPATH=. python -m pytest tests/api/ -v
 | `alembic upgrade head` | Run database migrations |
 | `alembic downgrade -1` | Rollback last migration |
 
-</details>
-
 ---
 
-## 📜 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-]]>
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
