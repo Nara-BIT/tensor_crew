@@ -1,0 +1,362 @@
+# infra/docker-compose.yml
+#
+# tensor_crew — full local development stack
+# ─────────────────────────────────────────────────────────────────────────────
+# Usage:
+#   docker compose -f infra/docker-compose.yml up --build
+#
+# One-liner from repo root:
+#   docker compose -f infra/docker-compose.yml up --build
+#
+# Services:
+#   postgres   → localhost:5432   (user: tensor / pw: tensor_dev / db: tensor_crew)
+#   redis      → localhost:6379
+#   zookeeper  → localhost:2181   (internal to Kafka)
+#   kafka      → localhost:9092
+#   neo4j      → localhost:7474 (browser) / bolt://localhost:7687
+#   api        → http://localhost:8000   (FastAPI + auto-reload)
+#   seed       → one-shot container; populates PostgreSQL + Neo4j then exits
+#
+#
+# Volumes:
+#   pg_data, redis_data, neo4j_data, neo4j_logs are persisted across restarts.
+#   Delete them with:  docker compose -f infra/docker-compose.yml down -v
+#
+# Rollback Migrations:
+#   docker compose -f infra/docker-compose.yml run --rm api alembic -c services/api/alembic.ini downgrade -1
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+name: tensor_crew
+
+x-common-env: &common-env
+  TZ: UTC
+
+# ─── Networks ────────────────────────────────────────────────────────────────
+networks:
+  tensor_net:
+    driver: bridge
+
+# ─── Named volumes ───────────────────────────────────────────────────────────
+volumes:
+  pg_data:
+  redis_data:
+  neo4j_data:
+  neo4j_logs:
+  kafka_data:
+
+# ─── Services ────────────────────────────────────────────────────────────────
+services:
+
+  # ── PostgreSQL 15 ──────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: tc_postgres
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      POSTGRES_USER: tensor
+      POSTGRES_PASSWORD: tensor_dev
+      POSTGRES_DB: tensor_crew
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - tensor_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tensor -d tensor_crew"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ── Redis 7 ────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: tc_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tensor_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Zookeeper (required by Kafka) ──────────────────────────────────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: tc_zookeeper
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_SYNC_LIMIT: 2
+    ports:
+      - "2181:2181"
+    networks:
+      - tensor_net
+    healthcheck:
+      test: ["CMD-SHELL", "echo srvr | nc localhost 2181 | grep version"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ── Apache Kafka ───────────────────────────────────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: tc_kafka
+    restart: unless-stopped
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+      - "9101:9101"     # JMX (optional monitoring)
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    environment:
+      <<: *common-env
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Listeners: PLAINTEXT for inter-container, EXTERNAL for host access
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_LOG_SEGMENT_BYTES: 104857600
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+    networks:
+      - tensor_net
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1"
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  # ── Neo4j 5 ────────────────────────────────────────────────────────────────
+  neo4j:
+    image: neo4j:5-community
+    container_name: tc_neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # HTTP browser
+      - "7687:7687"   # Bolt
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    environment:
+      <<: *common-env
+      NEO4J_AUTH: neo4j/tensor_dev
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_apoc_export_file_enabled: "true"
+      NEO4J_apoc_import_file_enabled: "true"
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+      NEO4J_dbms_memory_heap_initial__size: 256m
+      NEO4J_dbms_memory_heap_max__size: 512m
+    networks:
+      - tensor_net
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "wget -qO- http://localhost:7474 >/dev/null 2>&1"
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+
+  # ── Alembic DB Migrations ──────────────────────────────────────────────────
+  db_migrate:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    container_name: tc_db_migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../services:/app/services
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://tensor:tensor_dev@postgres:5432/tensor_crew
+      PYTHONPATH: /app
+    command: ["alembic", "-c", "services/api/alembic.ini", "upgrade", "head"]
+    networks:
+      - tensor_net
+
+  # ── FastAPI service ─────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    container_name: tc_api
+    restart: unless-stopped
+    depends_on:
+      db_migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source for hot-reload during dev
+      - ../services:/app/services
+      - ../data:/app/data
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://tensor:tensor_dev@postgres:5432/tensor_crew
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: tensor_dev
+      PYTHONPATH: /app
+      ENVIRONMENT: development
+    networks:
+      - tensor_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/health >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ── Seed (one-shot) ────────────────────────────────────────────────────────
+  # Runs once, populates PostgreSQL + Neo4j, then exits.
+  # Re-run manually: docker compose -f infra/docker-compose.yml run --rm seed
+  seed:
+    build:
+      context: ..
+      dockerfile: data/seed/Dockerfile
+    container_name: tc_seed
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      PG_USER: tensor
+      PG_PASSWORD: tensor_dev
+      PG_DB: tensor_crew
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: tensor_dev
+    networks:
+      - tensor_net
+
+  # ── IoT Ingest Simulator ───────────────────────────────────────────────────
+  ingest:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    container_name: tc_ingest
+    restart: unless-stopped
+    depends_on:
+      db_migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ../services:/app/services
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://tensor:tensor_dev@postgres:5432/tensor_crew
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKER: kafka:29092
+      PYTHONPATH: /app
+    command: ["python", "-m", "services.ingest.iot_sensor"]
+    networks:
+      - tensor_net
+
+  # ── Weather Feed Simulator ─────────────────────────────────────────────────
+  weather_feed:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    container_name: tc_weather
+    restart: unless-stopped
+    depends_on:
+      db_migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ../services:/app/services
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+asyncpg://tensor:tensor_dev@postgres:5432/tensor_crew
+      KAFKA_BROKER: kafka:29092
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-your_openweather_api_key}
+      PYTHONPATH: /app
+    command: ["python", "-m", "services.ingest.weather_feed"]
+    networks:
+      - tensor_net
+
+  # ── Kafka UI ───────────────────────────────────────────────────────────────
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: tc_kafka_ui
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-env
+      KAFKA_CLUSTERS_0_NAME: tensor_crew
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    networks:
+      - tensor_net
+
+  # ── Redis Commander ────────────────────────────────────────────────────────
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: tc_redis_commander
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *common-env
+      REDIS_HOSTS: local:redis:6379
+    networks:
+      - tensor_net

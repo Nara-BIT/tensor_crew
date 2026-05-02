@@ -1,0 +1,1044 @@
+openapi: 3.1.0
+info:
+  title: Tensor Crew API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      tags:
+      - ops
+      summary: Liveness + readiness probe
+      description: 'Used by Docker healthcheck and Kubernetes liveness probe.
+
+        Returns 200 when the API process is alive and basic env is configured.'
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Health Get
+  /api/v1/auth/jwt/login:
+    post:
+      tags:
+      - auth
+      summary: Auth:Jwt.Login
+      operationId: auth_jwt_login_api_v1_auth_jwt_login_post
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Body_auth_jwt_login_api_v1_auth_jwt_login_post'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BearerResponse'
+              example:
+                access_token: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiOTIyMWZmYzktNjQwZi00MzcyLTg2ZDMtY2U2NDJjYmE1NjAzIiwiYXVkIjoiZmFzdGFwaS11c2VyczphdXRoIiwiZXhwIjoxNTcxNTA0MTkzfQ.M10bjOe45I5Ncu_uXvOmVV8QxnL-nZfcH96U90JaocI
+                token_type: bearer
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+              examples:
+                LOGIN_BAD_CREDENTIALS:
+                  summary: Bad credentials or the user is inactive.
+                  value:
+                    detail: LOGIN_BAD_CREDENTIALS
+                LOGIN_USER_NOT_VERIFIED:
+                  summary: The user is not verified.
+                  value:
+                    detail: LOGIN_USER_NOT_VERIFIED
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/jwt/logout:
+    post:
+      tags:
+      - auth
+      summary: Auth:Jwt.Logout
+      operationId: auth_jwt_logout_api_v1_auth_jwt_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: Missing token or inactive user.
+      security:
+      - OAuth2PasswordBearer: []
+  /api/v1/auth/register:
+    post:
+      tags:
+      - auth
+      summary: Register:Register
+      operationId: register_register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRead'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+              examples:
+                REGISTER_USER_ALREADY_EXISTS:
+                  summary: A user with this email already exists.
+                  value:
+                    detail: REGISTER_USER_ALREADY_EXISTS
+                REGISTER_INVALID_PASSWORD:
+                  summary: Password validation failed.
+                  value:
+                    detail:
+                      code: REGISTER_INVALID_PASSWORD
+                      reason: Password should beat least 3 characters
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/incidents:
+    post:
+      tags:
+      - incidents
+      summary: Create Incident
+      description: Citizen (or any active user) submits a new incident report.
+      operationId: create_incident_api_v1_incidents_post
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - incidents
+      summary: Get Incidents
+      description: Get a paginated list of incidents, filterable by zone, severity,
+        and status.
+      operationId: get_incidents_api_v1_incidents_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: zone_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by TrafficZone ID
+          title: Zone Id
+        description: Filter by TrafficZone ID
+      - name: severity_min
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Minimum severity score
+          title: Severity Min
+        description: Minimum severity score
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by status (open, in_progress, resolved)
+          title: Status
+        description: Filter by status (open, in_progress, resolved)
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIncidents'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/incidents/{incident_id}/status:
+    patch:
+      tags:
+      - incidents
+      summary: Update Incident Status
+      description: Authority updates the status of an incident.
+      operationId: update_incident_status_api_v1_incidents__incident_id__status_patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: incident_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Incident Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentUpdateStatus'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/predict/cascade:
+    post:
+      tags:
+      - predict
+      summary: Run Cascade Endpoint
+      description: "Triggers the cascade engine and streams back the propagation BFS\
+        \ layers, \nfollowed by LSTM ML forecasts via NDJSON (Newline Delimited JSON)."
+      operationId: run_cascade_endpoint_api_v1_predict_cascade_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CascadeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/v1/reroute/:
+    post:
+      tags:
+      - reroute
+      summary: Compute Reroute
+      description: 'Given a source, destination, and a list of high-risk blocked road
+        IDs from the cascade engine,
+
+        computes an alternative shortest path using Neo4j Dijkstra graph traversal.'
+      operationId: compute_reroute_api_v1_reroute__post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RerouteRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RerouteSuggestion'
+                type: array
+                title: Response Compute Reroute Api V1 Reroute  Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - OAuth2PasswordBearer: []
+  /api/v1/repairs/queue:
+    get:
+      tags:
+      - repairs
+      summary: Get Repair Queue
+      description: 'Returns open incidents ranked by a composite priority score.
+
+        Score = (severity * 0.4) + (cascade_risk * 0.35) + (time_since_report * 0.25).'
+      operationId: get_repair_queue_api_v1_repairs_queue_get
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkOrders'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/repairs/{incident_id}/assign:
+    patch:
+      tags:
+      - repairs
+      summary: Assign Repair Crew
+      description: Assigns a repair crew to an incident. Updates incident status to
+        IN_PROGRESS.
+      operationId: assign_repair_crew_api_v1_repairs__incident_id__assign_patch
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: incident_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Incident Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairAssignmentCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairAssignmentRead'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    BearerResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+      type: object
+      required:
+      - access_token
+      - token_type
+      title: BearerResponse
+    Body_auth_jwt_login_api_v1_auth_jwt_login_post:
+      properties:
+        grant_type:
+          anyOf:
+          - type: string
+            pattern: ^password$
+          - type: 'null'
+          title: Grant Type
+        username:
+          type: string
+          title: Username
+        password:
+          type: string
+          format: password
+          title: Password
+        scope:
+          type: string
+          title: Scope
+          default: ''
+        client_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Id
+        client_secret:
+          anyOf:
+          - type: string
+          - type: 'null'
+          format: password
+          title: Client Secret
+      type: object
+      required:
+      - username
+      - password
+      title: Body_auth_jwt_login_api_v1_auth_jwt_login_post
+    CascadeRequest:
+      properties:
+        event:
+          anyOf:
+          - $ref: '#/components/schemas/WeatherEvent'
+          - $ref: '#/components/schemas/ManualTrigger'
+          title: Event
+        historical_sequence:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/TimeStep'
+            type: array
+          - type: 'null'
+          title: Historical Sequence
+          description: Historical data for LSTM. If omitted, mock data is used.
+      type: object
+      required:
+      - event
+      title: CascadeRequest
+    ErrorModel:
+      properties:
+        detail:
+          anyOf:
+          - type: string
+          - additionalProperties:
+              type: string
+            type: object
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: ErrorModel
+    EventType:
+      type: string
+      enum:
+      - rainfall
+      - accident
+      - public_event
+      - sensor_alert
+      - pothole
+      - waterlogging
+      title: EventType
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    IncidentCreate:
+      properties:
+        type:
+          type: string
+          title: Type
+          description: 'Type of incident: pothole, waterlogging, accident'
+        severity:
+          type: number
+          title: Severity
+          description: Severity score from 0.0 to 1.0
+          default: 0.0
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        lat:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lat
+        lon:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lon
+        photo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo Url
+        zone_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Zone Id
+      type: object
+      required:
+      - type
+      title: IncidentCreate
+    IncidentRead:
+      properties:
+        type:
+          type: string
+          title: Type
+          description: 'Type of incident: pothole, waterlogging, accident'
+        severity:
+          type: number
+          title: Severity
+          description: Severity score from 0.0 to 1.0
+          default: 0.0
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        lat:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lat
+        lon:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lon
+        photo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo Url
+        zone_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Zone Id
+        id:
+          type: integer
+          title: Id
+        status:
+          type: string
+          title: Status
+        reported_by_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Reported By Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        resolved_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Resolved At
+      type: object
+      required:
+      - type
+      - id
+      - status
+      - reported_by_id
+      - created_at
+      - resolved_at
+      title: IncidentRead
+    IncidentUpdateStatus:
+      properties:
+        status:
+          type: string
+          title: Status
+          description: 'Status: open, in_progress, resolved'
+      type: object
+      required:
+      - status
+      title: IncidentUpdateStatus
+    ManualTrigger:
+      properties:
+        event_id:
+          type: string
+          title: Event Id
+        event_type:
+          $ref: '#/components/schemas/EventType'
+        node_id:
+          type: string
+          title: Node Id
+        initial_risk_score:
+          type: number
+          title: Initial Risk Score
+        severity:
+          $ref: '#/components/schemas/SeverityLevel'
+      type: object
+      required:
+      - event_id
+      - event_type
+      - node_id
+      - initial_risk_score
+      - severity
+      title: ManualTrigger
+    PaginatedIncidents:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/IncidentRead'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - size
+      title: PaginatedIncidents
+    PaginatedWorkOrders:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/WorkOrderCard'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        size:
+          type: integer
+          title: Size
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - size
+      title: PaginatedWorkOrders
+    RepairAssignmentCreate:
+      properties:
+        crew_id:
+          type: integer
+          title: Crew Id
+        eta:
+          type: string
+          format: date-time
+          title: Eta
+      type: object
+      required:
+      - crew_id
+      - eta
+      title: RepairAssignmentCreate
+    RepairAssignmentRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        incident_id:
+          type: integer
+          title: Incident Id
+        crew_id:
+          type: integer
+          title: Crew Id
+        status:
+          type: string
+          title: Status
+        assigned_at:
+          type: string
+          format: date-time
+          title: Assigned At
+        eta:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Eta
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+      type: object
+      required:
+      - id
+      - incident_id
+      - crew_id
+      - status
+      - assigned_at
+      title: RepairAssignmentRead
+    RerouteRequest:
+      properties:
+        src_road_id:
+          type: string
+          title: Src Road Id
+          description: Starting road segment ID
+        dst_road_id:
+          type: string
+          title: Dst Road Id
+          description: Destination road segment ID
+        blocked_road_ids:
+          items:
+            type: string
+          type: array
+          title: Blocked Road Ids
+          description: List of high-risk road IDs to avoid
+      type: object
+      required:
+      - src_road_id
+      - dst_road_id
+      title: RerouteRequest
+    RerouteSuggestion:
+      properties:
+        path_ids:
+          items:
+            type: string
+          type: array
+          title: Path Ids
+          description: Ordered list of RoadSegment IDs making up the route
+        path_names:
+          items:
+            type: string
+          type: array
+          title: Path Names
+          description: Human-readable road names for UI display
+        total_length_m:
+          type: integer
+          title: Total Length M
+          description: Total length of the alternative route in meters
+        estimated_delay_delta_minutes:
+          type: number
+          title: Estimated Delay Delta Minutes
+          description: Estimated extra time taken compared to the original shortest
+            path
+        hops:
+          type: integer
+          title: Hops
+          description: Number of segments in the route
+      type: object
+      required:
+      - path_ids
+      - path_names
+      - total_length_m
+      - estimated_delay_delta_minutes
+      - hops
+      title: RerouteSuggestion
+    SeverityLevel:
+      type: string
+      enum:
+      - low
+      - medium
+      - high
+      - critical
+      title: SeverityLevel
+    TimeStep:
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+          description: UTC wall-clock time of this reading
+        rainfall_mm:
+          type: number
+          minimum: 0.0
+          title: Rainfall Mm
+          description: Rainfall in mm over the observation interval
+        traffic_density:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Traffic Density
+          description: Normalised traffic density [0, 1]
+        incident_count:
+          type: integer
+          minimum: 0.0
+          title: Incident Count
+          description: Number of reported incidents in this interval
+      type: object
+      required:
+      - timestamp
+      - rainfall_mm
+      - traffic_density
+      - incident_count
+      title: TimeStep
+      description: 'A single observation in the input sequence.
+
+
+        ``timestamp`` is used only for cyclical time-encoding; it is NOT fed
+
+        raw into the model (avoids non-stationarity from wall-clock values).'
+    UserCreate:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          title: Password
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+          default: true
+        is_superuser:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Superuser
+          default: false
+        is_verified:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Verified
+          default: false
+        role:
+          type: string
+          title: Role
+          default: CITIZEN
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+      type: object
+      required:
+      - email
+      - password
+      title: UserCreate
+    UserRead:
+      properties:
+        id:
+          type: integer
+          title: Id
+        email:
+          type: string
+          format: email
+          title: Email
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+        is_superuser:
+          type: boolean
+          title: Is Superuser
+          default: false
+        is_verified:
+          type: boolean
+          title: Is Verified
+          default: false
+        role:
+          type: string
+          title: Role
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+      type: object
+      required:
+      - id
+      - email
+      - role
+      - full_name
+      title: UserRead
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WeatherEvent:
+      properties:
+        rainfall_mm:
+          type: number
+          title: Rainfall Mm
+          description: Rainfall intensity in mm
+        zone_id:
+          type: string
+          title: Zone Id
+          description: Origin TrafficZone or DrainNode ID
+      type: object
+      required:
+      - rainfall_mm
+      - zone_id
+      title: WeatherEvent
+    WorkOrderCard:
+      properties:
+        incident_id:
+          type: integer
+          title: Incident Id
+        incident_type:
+          type: string
+          title: Incident Type
+        severity:
+          type: number
+          title: Severity
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        lat:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lat
+        lon:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lon
+        photo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Photo Url
+        zone_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Zone Id
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        cascade_risk_score:
+          type: number
+          title: Cascade Risk Score
+          default: 0.0
+        time_since_report_hours:
+          type: number
+          title: Time Since Report Hours
+        composite_score:
+          type: number
+          title: Composite Score
+        assignment_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Assignment Id
+        crew_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Crew Id
+        eta:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Eta
+      type: object
+      required:
+      - incident_id
+      - incident_type
+      - severity
+      - description
+      - lat
+      - lon
+      - photo_url
+      - zone_id
+      - status
+      - created_at
+      - time_since_report_hours
+      - composite_score
+      title: WorkOrderCard
+  securitySchemes:
+    OAuth2PasswordBearer:
+      type: oauth2
+      flows:
+        password:
+          scopes: {}
+          tokenUrl: api/v1/auth/jwt/login

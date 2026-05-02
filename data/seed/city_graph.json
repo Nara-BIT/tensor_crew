@@ -1,0 +1,16 @@
+{
+  "nodes": [
+    {"id": "DN-001", "type": "DrainNode", "location": "North Sector", "capacity_liters": 200000},
+    {"id": "DN-002", "type": "DrainNode", "location": "South Sector", "capacity_liters": 150000},
+    {"id": "RS-001", "type": "RoadSegment", "name": "Avenue A", "length_m": 1200},
+    {"id": "RS-002", "type": "RoadSegment", "name": "Bypass B", "length_m": 2500},
+    {"id": "TZ-001", "type": "TrafficZone", "name": "Downtown", "avg_daily_vehicles": 35000}
+  ],
+  "edges": [
+    {"src": "DN-001", "dst": "RS-001", "weight": 0.9, "relation": "overflow_impact"},
+    {"src": "RS-001", "dst": "TZ-001", "weight": 0.85, "relation": "traffic_feed"},
+    {"src": "DN-002", "dst": "RS-002", "weight": 0.75, "relation": "overflow_impact"},
+    {"src": "RS-002", "dst": "TZ-001", "weight": 0.8, "relation": "traffic_feed"},
+    {"src": "RS-001", "dst": "RS-002", "weight": 0.5, "relation": "lateral_spread"}
+  ]
+}

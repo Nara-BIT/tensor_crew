@@ -1,0 +1,11 @@
+{
+  "name": "tensor-crew-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "generate:types": "openapi-typescript docs/api-spec.yaml -o apps/dashboard/types/api.ts && openapi-typescript docs/api-spec.yaml -o apps/citizen-app/types/api.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^6.7.4"
+  }
+}

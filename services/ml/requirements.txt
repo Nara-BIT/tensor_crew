@@ -1,0 +1,4 @@
+networkx>=3.3
+pydantic>=2.7
+torch>=2.2
+numpy>=1.26

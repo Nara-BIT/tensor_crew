@@ -1,0 +1,23 @@
+# .dockerignore — keeps image build context lean
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.git/
+.gitignore
+*.md
+*.pptx
+*.png
+*.jpg
+node_modules/
+.next/
+infra/k8s/
+infra/terraform/
+data/models/
+data/scalers/
+.env
